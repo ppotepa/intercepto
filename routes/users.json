@@ -1,0 +1,76 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/users",
+    "description": "Get all users",
+    "response": {
+      "status": 200,
+      "body": [
+        {
+          "id": 1,
+          "name": "Alice Johnson",
+          "email": "alice@example.com",
+          "role": "admin"
+        },
+        {
+          "id": 2,
+          "name": "Bob Smith",
+          "email": "bob@example.com",
+          "role": "user"
+        },
+        {
+          "id": 3,
+          "name": "Charlie Brown",
+          "email": "charlie@example.com",
+          "role": "user"
+        }
+      ]
+    },
+    "network": {
+      "latency": {
+        "min": 200,
+        "max": 600
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/users/:id",
+    "description": "Get user by ID",
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "$params.id",
+        "name": "User $params.id",
+        "email": "user$params.id@example.com",
+        "role": "user"
+      }
+    },
+    "network": {
+      "latency": {
+        "min": 100,
+        "max": 300
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/users",
+    "description": "Create new user",
+    "response": {
+      "status": 201,
+      "body": {
+        "id": "$random.int(100,999)",
+        "name": "New User",
+        "email": "newuser@example.com",
+        "createdAt": "$random.uuid"
+      }
+    },
+    "network": {
+      "latency": {
+        "min": 300,
+        "max": 800
+      }
+    }
+  }
+]

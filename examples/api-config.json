@@ -1,0 +1,158 @@
+{
+  "routes": [
+    {
+      "path": "/api/users",
+      "method": "GET",
+      "description": "Get all users",
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": [
+          {
+            "id": 1,
+            "name": "Alice Johnson",
+            "email": "alice@example.com",
+            "role": "admin"
+          },
+          {
+            "id": 2,
+            "name": "Bob Smith",
+            "email": "bob@example.com",
+            "role": "user"
+          },
+          {
+            "id": 3,
+            "name": "Charlie Brown",
+            "email": "charlie@example.com",
+            "role": "user"
+          }
+        ]
+      },
+      "network": {
+        "latency": { "min": 200, "max": 500 }
+      }
+    },
+    {
+      "path": "/api/users/:id",
+      "method": "GET",
+      "description": "Get user by ID",
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "$params.id",
+          "name": "John Doe",
+          "email": "john@example.com",
+          "role": "user"
+        }
+      },
+      "network": {
+        "latency": { "min": 150, "max": 400 }
+      }
+    },
+    {
+      "path": "/api/users",
+      "method": "POST",
+      "description": "Create a new user",
+      "request": {
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "response": {
+        "status": 201,
+        "body": {
+          "id": "$random.int(1000,9999)",
+          "name": "New User",
+          "email": "newuser@example.com",
+          "role": "user"
+        }
+      },
+      "network": {
+        "latency": { "min": 300, "max": 800 }
+      },
+      "success": {
+        "successRate": 0.95,
+        "failureResponse": {
+          "status": 400,
+          "body": {
+            "error": "Invalid user data"
+          }
+        }
+      }
+    },
+    {
+      "path": "/api/users/:id",
+      "method": "PUT",
+      "description": "Update user by ID",
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "$params.id",
+          "name": "Updated Name",
+          "email": "updated@example.com",
+          "role": "user"
+        }
+      },
+      "network": {
+        "latency": { "min": 250, "max": 600 }
+      }
+    },
+    {
+      "path": "/api/users/:id",
+      "method": "DELETE",
+      "description": "Delete user by ID",
+      "response": {
+        "status": 204,
+        "body": {}
+      },
+      "network": {
+        "latency": { "min": 200, "max": 500 }
+      }
+    },
+    {
+      "path": "/api/posts",
+      "method": "GET",
+      "description": "Get all posts",
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "id": 1,
+            "userId": 1,
+            "title": "Getting Started with Intercepto",
+            "content": "Learn how to mock APIs easily..."
+          },
+          {
+            "id": 2,
+            "userId": 2,
+            "title": "Frontend Testing Best Practices",
+            "content": "Tips for testing your React components..."
+          }
+        ]
+      },
+      "network": {
+        "latency": { "min": 400, "max": 1000 }
+      }
+    },
+    {
+      "path": "/api/search",
+      "method": "GET",
+      "description": "Search endpoint (simulates slow network)",
+      "response": {
+        "status": 200,
+        "body": {
+          "query": "example",
+          "results": [],
+          "count": 0
+        }
+      },
+      "network": {
+        "latency": { "min": 1000, "max": 3000 },
+        "bandwidthKbps": 256,
+        "errorRate": 0.05
+      }
+    }
+  ]
+}

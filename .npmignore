@@ -1,0 +1,12 @@
+src
+examples
+*.md
+!README.md
+tsconfig.json
+build.js
+server
+.git
+.gitignore
+node_modules
+.DS_Store
+*.log

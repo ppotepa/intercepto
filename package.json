@@ -1,0 +1,56 @@
+{
+  "name": "intercepto",
+  "version": "0.1.0",
+  "description": "A lightweight, JSON-driven frontend API mocking library with realistic network simulation",
+  "type": "module",
+  "main": "./dist/client.js",
+  "types": "./dist/client.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/client.d.ts",
+      "import": "./dist/client.js"
+    },
+    "./ui": {
+      "import": "./dist/ui.html"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "merge-routes": "node merge-routes.js",
+    "build": "npm run merge-routes && tsc && node build.js",
+    "dev": "npm run merge-routes && tsc --watch",
+    "preview": "npm run merge-routes && npx http-server dist -p 8080 -c-1 -o",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "mock",
+    "api",
+    "fetch",
+    "network-simulation",
+    "frontend",
+    "development",
+    "testing",
+    "mocking",
+    "json-driven",
+    "interceptor",
+    "developer-tools"
+  ],
+  "author": "",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/intercepto.git"
+  },
+  "bugs": {
+    "url": "https://github.com/yourusername/intercepto/issues"
+  },
+  "homepage": "https://github.com/yourusername/intercepto#readme",
+  "engines": {
+    "node": ">=16.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.0"
+  }
+}

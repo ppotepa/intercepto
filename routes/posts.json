@@ -1,0 +1,48 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/posts",
+    "description": "Get all posts",
+    "response": {
+      "status": 200,
+      "body": [
+        {
+          "id": 1,
+          "title": "Getting Started with intercepto",
+          "author": "Alice",
+          "content": "A guide to using intercepto for frontend development",
+          "likes": 42
+        },
+        {
+          "id": 2,
+          "title": "Network Simulation Best Practices",
+          "author": "Bob",
+          "content": "Tips for realistic network testing",
+          "likes": 28
+        }
+      ]
+    },
+    "network": {
+      "latency": {
+        "min": 150,
+        "max": 500
+      },
+      "bandwidthKbps": 1024
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/posts/:id",
+    "description": "Get post by ID",
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "$params.id",
+        "title": "Post $params.id",
+        "author": "Anonymous",
+        "content": "This is the content for post $params.id",
+        "likes": "$random.int(0,1000)"
+      }
+    }
+  }
+]

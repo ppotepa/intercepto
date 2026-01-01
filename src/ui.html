@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>⚡ Intercepto - Mock API Catalog</title>
+  <link rel="stylesheet" href="./styles.css" />
+  
+  <!-- React & ReactDOM from CDN -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <!-- Babel Standalone for JSX -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="theme-light">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // Header Component
+    function Header({ theme, onThemeChange, gridLayout, onGridLayoutChange }) {
+      return (
+        <header>
+          <div className="container">
+            <div className="header-content">
+              <h1 className="header-title">⚡ intercepto</h1>
+              <div className="header-controls">
+                <div className="layout-controls">
+                  <button 
+                    className={`layout-btn ${gridLayout === 1 ? 'active' : ''}`}
+                    onClick={() => onGridLayoutChange(1)}
+                    title="1 Column Layout"
+                  >
+                    ☰ 1
+                  </button>
+                  <button 
+                    className={`layout-btn ${gridLayout === 2 ? 'active' : ''}`}
+                    onClick={() => onGridLayoutChange(2)}
+                    title="2 Column Layout"
+                  >
+                    ☰☰ 2
+                  </button>
+                  <button 
+                    className={`layout-btn ${gridLayout === 3 ? 'active' : ''}`}
+                    onClick={() => onGridLayoutChange(3)}
+                    title="3 Column Layout"
+                  >
+                    ☰☰☰ 3
+                  </button>
+                </div>
+                <button 
+                  className={`theme-btn ${theme === 'light' ? 'active' : ''}`}
+                  onClick={() => onThemeChange('light')}
+                  title="Light Theme"
+                >
+                  ☀️ Light
+                </button>
+                <button 
+                  className={`theme-btn ${theme === 'dark' ? 'active' : ''}`}
+                  onClick={() => onThemeChange('dark')}
+                  title="Dark Theme"
+                >
+                  🌙 Dark
+                </button>
+                <button 
+                  className={`theme-btn ${theme === 'bw' ? 'active' : ''}`}
+                  onClick={() => onThemeChange('bw')}
+                  title="Black & White Theme"
+                >
+                  ⬛ B&W
+                </button>
+              </div>
+            </div>
+          </div>
+        </header>
+      );
+    }
+
+    // Route Card Component
+    function RouteCard({ route }) {
+      const methodColorMap = {
+        GET: "badge-info",
+        POST: "badge-success",
+        PUT: "badge-warning",
+        PATCH: "badge-warning",
+        DELETE: "badge-danger",
+        HEAD: "badge-info",
+        OPTIONS: "badge-info",
+      };
+
+      const badgeClass = methodColorMap[route.method] || "badge-info";
+      const responseJSON = JSON.stringify(route.response, null, 2);
+
+      return (
+        <div className="card">
+          <div className="card-header">
+            <h3 className="card-title">{route.path}</h3>
+            <span className={`badge ${badgeClass}`}>{route.method}</span>
+          </div>
+
+          <div className="card-content">
+            {route.description && (
+              <p className="card-body">{route.description}</p>
+            )}
+
+            <div className="route-section">
+              <div className="section-title">Response</div>
+              <pre className="code-block">
+                <code>{responseJSON}</code>
+              </pre>
+            </div>
+
+            {route.network && (
+              <div className="route-section">
+                <div className="section-title">🌐 Network Simulation</div>
+                <ul className="section-list">
+                  {route.network.latency && (
+                    <li>⏱️ Latency: {route.network.latency.min}-{route.network.latency.max}ms</li>
+                  )}
+                  {route.network.bandwidthKbps && (
+                    <li>📊 Bandwidth: {route.network.bandwidthKbps} Kbps</li>
+                  )}
+                  {route.network.errorRate && (
+                    <li>❌ Error Rate: {(route.network.errorRate * 100).toFixed(1)}%</li>
+                  )}
+                </ul>
+              </div>
+            )}
+
+            {route.success?.successRate !== undefined && (
+              <div className="route-section">
+                <div className="section-title">✅ Success Rate</div>
+                <div className="section-content">
+                  {(route.success.successRate * 100).toFixed(1)}%
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    // Main Content Component
+    function Main({ config, gridLayout }) {
+      const routes = config?.routes || [];
+
+      if (routes.length === 0) {
+        return (
+          <main>
+            <div className="container">
+              <div className="card">
+                <h2 className="card-title">No Routes Configured</h2>
+                <p className="card-body">Add routes to your config to see them here.</p>
+              </div>
+            </div>
+          </main>
+        );
+      }
+
+      const gridClass = gridLayout === 1 ? 'grid-1' : gridLayout === 3 ? 'grid-3' : 'grid-2';
+
+      return (
+        <main>
+          <div className="container">
+            <section className="mb-4">
+              <div className="card">
+                <h2 className="card-title">Mock API Catalog</h2>
+                <p className="card-subtitle">All configured mock routes</p>
+                <p className="card-body">
+                  Browse all available mock API endpoints and their configurations.
+                </p>
+              </div>
+            </section>
+            <section className={`grid ${gridClass}`}>
+              {routes.map((route, idx) => (
+                <RouteCard key={idx} route={route} />
+              ))}
+            </section>
+          </div>
+        </main>
+      );
+    }
+
+    // Footer Component
+    function Footer() {
+      return (
+        <footer>
+          <p>⚡ intercepto | JSON-driven API mocking with network simulation</p>
+        </footer>
+      );
+    }
+
+    // Main App Component
+    function App() {
+      const [config, setConfig] = useState(null);
+      const [theme, setTheme] = useState(() => 
+        localStorage.getItem("intercepto-theme") || "light"
+      );
+      const [gridLayout, setGridLayout] = useState(() =>
+        parseInt(localStorage.getItem("intercepto-grid-layout") || "2")
+      );
+      const [error, setError] = useState(null);
+
+      // Load config on mount
+      useEffect(() => {
+        const loadConfig = async () => {
+          try {
+            // Try to load from /api-config.json first
+            let response = await fetch("/api-config.json").catch(() => null);
+            if (!response?.ok) {
+              // Try to load from current directory
+              response = await fetch("./api-config.json");
+            }
+            const data = await response.json();
+            setConfig(data);
+          } catch (err) {
+            console.error("Failed to load config:", err);
+            setError("Could not find api-config.json. Make sure it's in the root directory or /api-config.json");
+          }
+        };
+
+        loadConfig();
+      }, []);
+
+      // Update theme
+      useEffect(() => {
+        document.body.className = `theme-${theme}`;
+        localStorage.setItem("intercepto-theme", theme);
+      }, [theme]);
+
+      // Update grid layout
+      useEffect(() => {
+        localStorage.setItem("intercepto-grid-layout", gridLayout.toString());
+      }, [gridLayout]);
+
+      if (error) {
+        return (
+          <div className="container" style={{ paddingTop: '2rem' }}>
+            <div className="card">
+              <h2 className="card-title">⚠️ Configuration Error</h2>
+              <p className="text-muted">{error}</p>
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <>
+          <Header theme={theme} onThemeChange={setTheme} gridLayout={gridLayout} onGridLayoutChange={setGridLayout} />
+          {config && <Main config={config} gridLayout={gridLayout} />}
+          <Footer />
+        </>
+      );
+    }
+
+    // Render app
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>

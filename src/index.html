@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>⚡ intercepto - Mock API Explorer</title>
+  <link rel="stylesheet" href="/styles.css" />
+  
+  <!-- React & ReactDOM from CDN -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <!-- Babel Standalone for JSX -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  
+  <!-- Fetch Interceptor -->
+  <script>
+    (async function() {
+      let interceptoConfig = null;
+      
+      try {
+        const response = await fetch("/intercepto.json");
+        interceptoConfig = await response.json();
+        console.log(`✓ Loaded ${interceptoConfig.routes?.length || 0} mock routes`);
+      } catch (err) {
+        console.warn("⚠ Failed to load intercepto.json:", err);
+      }
+      
+      function interpolateValue(value, params = {}) {
+        if (typeof value === "string") {
+          value = value.replace(/\$params\.(\w+)/g, (match, key) => params[key] || match);
+          value = value.replace(/\$random\.uuid/g, () => {
+            return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+              const r = (Math.random() * 16) | 0;
+              return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+            });
+          });
+          value = value.replace(/\$random\.int\((\d+),(\d+)\)/g, (match, min, max) => {
+            return Math.floor(Math.random() * (parseInt(max) - parseInt(min) + 1)) + parseInt(min);
+          });
+        } else if (typeof value === "object" && value !== null) {
+          if (Array.isArray(value)) {
+            return value.map((v) => interpolateValue(v, params));
+          } else {
+            const result = {};
+            for (const key in value) {
+              result[key] = interpolateValue(value[key], params);
+            }
+            return result;
+          }
+        }
+        return value;
+      }
+      
+      function matchRoute(pathname, method) {
+        if (!interceptoConfig || !interceptoConfig.routes) return null;
+        for (const route of interceptoConfig.routes) {
+          if (route.method !== method) continue;
+          const patternParts = route.path.split("/").filter(Boolean);
+          const pathParts = pathname.split("/").filter(Boolean);
+          if (patternParts.length !== pathParts.length) continue;
+          const params = {};
+          let match = true;
+          for (let i = 0; i < patternParts.length; i++) {
+            const patternPart = patternParts[i];
+            const pathPart = pathParts[i];
+            if (patternPart.startsWith(":")) {
+              params[patternPart.slice(1)] = pathPart;
+            } else if (patternPart !== pathPart) {
+              match = false;
+              break;
+            }
+          }
+          if (match) return { route, params };
+        }
+        return null;
+      }
+      
+      const originalFetch = window.fetch;
+      window.fetch = async function(url, init) {
+        const urlObj = new URL(url, window.location.origin);
+        const pathname = urlObj.pathname;
+        const method = (init?.method || "GET").toUpperCase();
+        
+        const matched = matchRoute(pathname, method);
+        if (!matched) {
+          return originalFetch(url, init);
+        }
+        
+        const { route, params } = matched;
+        const body = interpolateValue(route.response.body, params);
+        const responseInit = {
+          status: route.response.status,
+          headers: route.response.headers || {},
+        };
+        
+        return new Response(JSON.stringify(body), responseInit);
+      };
+    })();
+  </script>
+</head>
+<body class="theme-light">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // Header Component
+    function Header({ theme, onThemeChange, gridLayout, onGridLayoutChange, isAnimating }) {
+      return (
+        <header>
+          <div className="container">
+            <div className="header-content">
+              <h1 className={`header-title ${isAnimating ? 'thunder-strike' : ''}`}>⚡ intercepto</h1>
+              <div className="header-controls">
+                <div className="layout-controls">
+                  <label className="layout-label">Grid Layout</label>
+                  <input
+                    type="range"
+                    min="1"
+                    max="3"
+                    value={gridLayout}
+                    onChange={(e) => onGridLayoutChange(parseInt(e.target.value))}
+                    className="layout-slider"
+                    title="Adjust grid columns"
+                  />
+                  <span className="layout-value">{gridLayout}</span>
+                </div>
+                <button 
+                  className={`theme-btn ${theme === 'light' ? 'active' : ''}`}
+                  onClick={() => onThemeChange('light')}
+                  title="Light Theme"
+                >
+                  ☀️ Light
+                </button>
+                <button 
+                  className={`theme-btn ${theme === 'dark' ? 'active' : ''}`}
+                  onClick={() => onThemeChange('dark')}
+                  title="Dark Theme"
+                >
+                  🌙 Dark
+                </button>
+                <button 
+                  className={`theme-btn ${theme === 'bw' ? 'active' : ''}`}
+                  onClick={() => onThemeChange('bw')}
+                  title="Black & White Theme"
+                >
+                  ⬛ B&W
+                </button>
+              </div>
+            </div>
+          </div>
+        </header>
+      );
+    }
+
+    // Console Component
+    function ConsolePanel({ logs, onClear, onDeleteLog }) {
+      const [expandedEntries, setExpandedEntries] = useState({});
+      const [exitingIdx, setExitingIdx] = useState(null);
+      const maxEntries = 12;
+
+      useEffect(() => {
+        const element = document.querySelector('.console-content');
+        if (element) {
+          element.scrollTop = element.scrollHeight;
+        }
+      }, [logs]);
+
+      useEffect(() => {
+        if (logs.length > maxEntries && exitingIdx === null) {
+          // Trigger exit animation on the item that will be removed
+          setExitingIdx(maxEntries);
+          const timer = setTimeout(() => {
+            setExitingIdx(null);
+          }, 300);
+          return () => clearTimeout(timer);
+        }
+      }, [logs.length, exitingIdx]);
+
+      const toggleEntry = (idx) => {
+        setExpandedEntries((prev) => ({
+          ...prev,
+          [idx]: !prev[idx],
+        }));
+      };
+
+      const visibleLogs = logs.slice(0, maxEntries);
+
+      return (
+        <aside className="console-panel">
+          <div className="console-header">
+            <h2>🧪 Request Console</h2>
+            <div className="console-header-right">
+              <div className="console-info">{logs.length} request(s)</div>
+              <button className="console-clear-btn" onClick={onClear} title="Clear all requests">
+                Clear Console
+              </button>
+            </div>
+          </div>
+          <div className="console-content">
+            {logs.length === 0 ? (
+              <div className="console-empty">
+                <p>Click a route to test it</p>
+              </div>
+            ) : (
+              visibleLogs.map((log, idx) => (
+                <div key={idx} className={`console-entry ${exitingIdx === idx ? 'exiting' : ''} ${log.isLoading ? 'loading' : ''}`}>
+                  <div className="console-entry-summary">
+                    <div className="console-summary-left">
+                      <span className="console-badge" style={{ backgroundColor: log.methodColor }}>
+                        {log.method}
+                      </span>
+                      <span className="console-path">{log.path}</span>
+                      {log.isLoading && <span className="console-spinner"></span>}
+                    </div>
+                    <div className="console-summary-right">
+                      {!log.isLoading && (
+                        <>
+                          <span className="console-status" style={{ color: log.statusColor }}>
+                            {log.status}
+                          </span>
+                          <span className="console-time">{log.timing}ms</span>
+                          <button 
+                            className={`console-expand-btn ${expandedEntries[idx] ? 'expanded' : ''}`}
+                            onClick={() => toggleEntry(idx)}
+                            title="Toggle details"
+                            disabled={log.isLoading}
+                          >
+                            ▼
+                          </button>
+                          <button 
+                            className="console-entry-delete-btn" 
+                            onClick={() => onDeleteLog(idx)}
+                            title="Delete this entry"
+                          >
+                            ✕
+                          </button>
+                        </>
+                      )}
+                      {log.isLoading && (
+                        <button 
+                          className="console-entry-delete-btn" 
+                          onClick={() => onDeleteLog(idx)}
+                          title="Delete this entry"
+                        >
+                          ✕
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {expandedEntries[idx] && !log.isLoading && (
+                    <div className="console-entry-details">
+                      {log.error ? (
+                        <div className="console-detail-section error">
+                          <div className="console-detail-title">❌ Error</div>
+                          <pre className="console-detail-content"><code>{log.error}</code></pre>
+                        </div>
+                      ) : (
+                        <>
+                          {log.requestHeaders && Object.keys(log.requestHeaders).length > 0 && (
+                            <div className="console-detail-section">
+                              <div className="console-detail-title">📤 Request Headers</div>
+                              <pre className="console-detail-content"><code>{JSON.stringify(log.requestHeaders, null, 2)}</code></pre>
+                            </div>
+                          )}
+
+                          {log.responseHeaders && (
+                            <div className="console-detail-section">
+                              <div className="console-detail-title">📥 Response Headers</div>
+                              <pre className="console-detail-content"><code>{JSON.stringify(log.responseHeaders, null, 2)}</code></pre>
+                            </div>
+                          )}
+
+                          {log.response && (
+                            <div className="console-detail-section">
+                              <div className="console-detail-title">📦 Response Body</div>
+                              <pre className="console-detail-content"><code>{typeof log.response === 'string' ? log.response : JSON.stringify(log.response, null, 2)}</code></pre>
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+        </aside>
+      );
+    }
+
+    // Route Card Component
+    function RouteCard({ route, onTest }) {
+      const [latencyOverride, setLatencyOverride] = useState(null);
+
+      const methodColorMap = {
+        GET: "badge-info",
+        POST: "badge-success",
+        PUT: "badge-warning",
+        PATCH: "badge-warning",
+        DELETE: "badge-danger",
+        HEAD: "badge-info",
+        OPTIONS: "badge-info",
+      };
+
+      const badgeClass = methodColorMap[route.method] || "badge-info";
+      const responseJSON = JSON.stringify(route.response, null, 2);
+
+      const handleTest = () => {
+        const routeWithOverride = { ...route };
+        if (latencyOverride !== null && route.network?.latency) {
+          routeWithOverride.network = {
+            ...route.network,
+            latency: { min: latencyOverride, max: latencyOverride }
+          };
+        }
+        onTest(routeWithOverride);
+      };
+
+      return (
+        <div className="card">
+          <div className="card-header">
+            <h3 className="card-title">{route.path}</h3>
+            <span className={`badge ${badgeClass}`}>{route.method}</span>
+          </div>
+
+          <div className="card-content">
+            {route.description && (
+              <p className="card-body">{route.description}</p>
+            )}
+
+            {route.network && (
+              <div className="route-section">
+                <div className="section-title">🌐 Network Simulation</div>
+                <ul className="section-list">
+                  {route.network.latency && (
+                    <li>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                        <span>⏱️ Latency: <strong>{latencyOverride !== null ? latencyOverride : `${route.network.latency.min}-${route.network.latency.max}`}ms</strong></span>
+                        <input 
+                          type="range" 
+                          min="0" 
+                          max="5000" 
+                          step="10"
+                          value={latencyOverride !== null ? latencyOverride : route.network.latency.min}
+                          onChange={(e) => setLatencyOverride(parseInt(e.target.value))}
+                          style={{ flex: '1', minWidth: '150px', cursor: 'pointer' }}
+                          title="Override latency (ms)"
+                        />
+                        {latencyOverride !== null && (
+                          <button 
+                            onClick={() => setLatencyOverride(null)}
+                            style={{
+                              padding: '0.25rem 0.5rem',
+                              fontSize: '0.7rem',
+                              border: '1px solid var(--border-color)',
+                              backgroundColor: 'transparent',
+                              cursor: 'pointer',
+                              borderRadius: '3px'
+                            }}
+                            title="Reset to default"
+                          >
+                            Reset
+                          </button>
+                        )}
+                      </div>
+                    </li>
+                  )}
+                  {route.network.bandwidthKbps && (
+                    <li>📊 Bandwidth: {route.network.bandwidthKbps} Kbps</li>
+                  )}
+                  {route.network.errorRate && (
+                    <li>❌ Error Rate: {(route.network.errorRate * 100).toFixed(1)}%</li>
+                  )}
+                </ul>
+              </div>
+            )}
+
+            {route.success?.successRate !== undefined && (
+              <div className="route-section">
+                <div className="section-title">✅ Success Rate</div>
+                <div className="section-content">
+                  {(route.success.successRate * 100).toFixed(1)}%
+                </div>
+              </div>
+            )}
+
+            <div className="route-section">
+              <div className="section-title">Response</div>
+              <pre className="code-block">
+                <code>{responseJSON}</code>
+              </pre>
+            </div>
+          </div>
+
+          <button className="card-test-btn" onClick={handleTest}>🧪 Test Request</button>
+        </div>
+      );
+    }
+
+    // Main Content Component
+    function Main({ config, gridLayout, onTest }) {
+      const routes = config?.routes || [];
+
+      if (routes.length === 0) {
+        return (
+          <main>
+            <div className="container">
+              <div className="card">
+                <h2 className="card-title">No Routes Configured</h2>
+                <p className="card-body">Add routes to intercepto.json to see them here.</p>
+              </div>
+            </div>
+          </main>
+        );
+      }
+
+      const gridClass = gridLayout === 1 ? 'grid-1' : gridLayout === 3 ? 'grid-3' : 'grid-2';
+
+      return (
+        <main>
+          <div className="container">
+            <section className="mb-4">
+              <div className="card">
+                <h2 className="card-title">Mock API Explorer</h2>
+                <p className="card-subtitle">API mocking runs in the browser - no server-side interception</p>
+                <p className="card-body">
+                  Configure mock routes and test them. Use the theme switcher to change the color scheme.
+                </p>
+              </div>
+            </section>
+            <section className={`grid ${gridClass}`}>
+              {routes.map((route, idx) => (
+                <RouteCard key={idx} route={route} onTest={onTest} />
+              ))}
+            </section>
+          </div>
+        </main>
+      );
+    }
+
+    // Footer Component
+    function Footer() {
+      return (
+        <footer>
+          <p>⚡ intercepto v0.1.0 | JSON-driven API mocking with network simulation</p>
+        </footer>
+      );
+    }
+
+    // Main App Component
+    function App() {
+      const [config, setConfig] = useState(null);
+      const [theme, setTheme] = useState(() => 
+        localStorage.getItem("intercepto-theme") || "light"
+      );
+      const [gridLayout, setGridLayout] = useState(() =>
+        parseInt(localStorage.getItem("intercepto-grid-layout") || "2")
+      );
+      const [error, setError] = useState(null);
+      const [consoleLogs, setConsoleLogs] = useState([]);
+      const [isAnimating, setIsAnimating] = useState(false);
+
+      const methodColorMap = {
+        GET: "#3b82f6",
+        POST: "#10b981",
+        PUT: "#f59e0b",
+        PATCH: "#f59e0b",
+        DELETE: "#ef4444",
+        HEAD: "#3b82f6",
+        OPTIONS: "#3b82f6",
+      };
+
+      const testRequest = async (route) => {
+        const startTime = performance.now();
+        const requestId = Date.now() + Math.random(); // Unique ID for this request
+        
+        // Trigger thunder animation
+        setIsAnimating(true);
+        setTimeout(() => setIsAnimating(false), 600);
+        
+        // Create initial log entry with loading state
+        const initialLog = {
+          id: requestId,
+          method: route.method,
+          path: route.path,
+          status: "PENDING",
+          statusColor: "#f59e0b",
+          timing: 0,
+          methodColor: methodColorMap[route.method] || "#6b7280",
+          isLoading: true,
+        };
+        
+        setConsoleLogs((prev) => [initialLog, ...prev]);
+        
+        try {
+          // Apply network simulation delay if configured
+          let networkDelay = 0;
+          if (route.network?.latency) {
+            const { min, max } = route.network.latency;
+            networkDelay = Math.floor(Math.random() * (max - min + 1)) + min;
+            await new Promise(resolve => setTimeout(resolve, networkDelay));
+          }
+
+          const response = await fetch(route.path, {
+            method: route.method,
+            headers: route.request?.headers || {},
+          });
+          const endTime = performance.now();
+          const timing = Math.round(endTime - startTime);
+          const responseText = await response.text();
+          let responseData;
+          try {
+            responseData = JSON.parse(responseText);
+          } catch {
+            responseData = responseText;
+          }
+
+          const statusColor = response.status >= 200 && response.status < 300 ? "#10b981" : "#ef4444";
+
+          const newLog = {
+            id: requestId,
+            method: route.method,
+            path: route.path,
+            status: response.status,
+            statusColor,
+            timing,
+            methodColor: methodColorMap[route.method] || "#6b7280",
+            requestHeaders: route.request?.headers || {},
+            responseHeaders: Object.fromEntries(response.headers),
+            response: responseData,
+            isLoading: false,
+          };
+
+          // Update the log entry with matching ID
+          setConsoleLogs((prev) => prev.map((log) => log.id === requestId ? newLog : log));
+        } catch (err) {
+          const endTime = performance.now();
+          const timing = Math.round(endTime - startTime);
+
+          const newLog = {
+            id: requestId,
+            method: route.method,
+            path: route.path,
+            status: "ERROR",
+            statusColor: "#ef4444",
+            timing,
+            methodColor: methodColorMap[route.method] || "#6b7280",
+            error: err.message,
+            isLoading: false,
+          };
+
+          // Update the log entry with matching ID
+          setConsoleLogs((prev) => prev.map((log) => log.id === requestId ? newLog : log));
+        }
+      };
+
+      // Load config on mount
+      useEffect(() => {
+        const loadConfig = async () => {
+          try {
+            const response = await fetch("/intercepto.json");
+            const data = await response.json();
+            setConfig(data);
+          } catch (err) {
+            console.error("Failed to load config:", err);
+            setError("Failed to load configuration");
+          }
+        };
+
+        loadConfig();
+      }, []);
+
+      // Update theme
+      useEffect(() => {
+        document.body.className = `theme-${theme}`;
+        localStorage.setItem("intercepto-theme", theme);
+      }, [theme]);
+
+      // Update grid layout
+      useEffect(() => {
+        localStorage.setItem("intercepto-grid-layout", gridLayout.toString());
+      }, [gridLayout]);
+
+      if (error) {
+        return (
+          <div className="container">
+            <div className="card">
+              <p className="text-muted">{error}</p>
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <>
+          <Header theme={theme} onThemeChange={setTheme} gridLayout={gridLayout} onGridLayoutChange={setGridLayout} isAnimating={isAnimating} />
+          <div className="app-container">
+            {config && <Main config={config} gridLayout={gridLayout} onTest={testRequest} />}
+            <ConsolePanel 
+              logs={consoleLogs} 
+              onClear={() => setConsoleLogs([])}
+              onDeleteLog={(idx) => setConsoleLogs((prev) => prev.filter((_, i) => i !== idx))}
+            />
+          </div>
+          <Footer />
+        </>
+      );
+    }
+
+    // Render app
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>

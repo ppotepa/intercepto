@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>intercepto API Explorer</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell,
+        sans-serif;
+      background: #fafbfc;
+      color: #24292e;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 40px 20px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .header-content {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .header h1 {
+      font-size: 32px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .header p {
+      font-size: 14px;
+      opacity: 0.9;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 30px 20px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 24px;
+    }
+
+    .sidebar {
+      background: white;
+      border-radius: 8px;
+      padding: 20px;
+      height: fit-content;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      position: sticky;
+      top: 20px;
+    }
+
+    .sidebar-section {
+      margin-bottom: 24px;
+    }
+
+    .sidebar-section:last-child {
+      margin-bottom: 0;
+    }
+
+    .sidebar-title {
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: #666;
+      margin-bottom: 12px;
+    }
+
+    .endpoint-list {
+      list-style: none;
+    }
+
+    .endpoint-item {
+      margin-bottom: 8px;
+    }
+
+    .endpoint-link {
+      display: block;
+      padding: 10px 12px;
+      border-radius: 6px;
+      text-decoration: none;
+      font-size: 13px;
+      color: #24292e;
+      border-left: 3px solid transparent;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .endpoint-link:hover {
+      background: #f0f4ff;
+      border-left-color: #667eea;
+    }
+
+    .endpoint-link.active {
+      background: #f0f4ff;
+      border-left-color: #667eea;
+      font-weight: 500;
+    }
+
+    .method-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 3px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-right: 6px;
+    }
+
+    .method-get {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .method-post {
+      background: #d1ecf1;
+      color: #0c5460;
+    }
+
+    .main {
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      padding: 30px;
+    }
+
+    .endpoint-header {
+      margin-bottom: 24px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid #eaecef;
+    }
+
+    .endpoint-header h2 {
+      font-size: 24px;
+      margin-bottom: 8px;
+    }
+
+    .endpoint-path {
+      font-family: "Courier New", monospace;
+      background: #f6f8fa;
+      padding: 8px 12px;
+      border-radius: 4px;
+      display: inline-block;
+      font-size: 13px;
+      color: #666;
+      margin-top: 8px;
+    }
+
+    .section {
+      margin-bottom: 24px;
+    }
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      color: #24292e;
+    }
+
+    .control-group {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 6px;
+      color: #555;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    select:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    .network-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    button {
+      flex: 1;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background: #667eea;
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: #5568d3;
+    }
+
+    .btn-secondary {
+      background: #f0f4ff;
+      color: #667eea;
+      border: 1px solid #667eea;
+    }
+
+    .btn-secondary:hover {
+      background: #e8ecf8;
+    }
+
+    .btn-danger {
+      background: #ef5350;
+      color: white;
+    }
+
+    .btn-danger:hover {
+      background: #e53935;
+    }
+
+    .response-section {
+      margin-top: 24px;
+      padding-top: 24px;
+      border-top: 1px solid #eaecef;
+    }
+
+    .response-box {
+      background: #1e1e1e;
+      color: #d4d4d4;
+      border-radius: 6px;
+      padding: 16px;
+      font-family: "Courier New", monospace;
+      font-size: 12px;
+      line-height: 1.6;
+      overflow-x: auto;
+      max-height: 400px;
+      overflow-y: auto;
+      border: 1px solid #333;
+    }
+
+    .response-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #eaecef;
+    }
+
+    .status {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .status-200 {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .status-error {
+      background: #f8d7da;
+      color: #721c24;
+    }
+
+    .duration {
+      color: #666;
+      font-size: 12px;
+    }
+
+    .loading {
+      color: #667eea;
+      font-style: italic;
+    }
+
+    .error-text {
+      color: #f48771;
+    }
+
+    .success-text {
+      color: #89d185;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .stat-card {
+      background: #f6f8fa;
+      padding: 16px;
+      border-radius: 6px;
+      border-left: 3px solid #667eea;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: #666;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 20px;
+      font-weight: 600;
+      color: #24292e;
+    }
+
+    .info-box {
+      background: #e3f2fd;
+      border: 1px solid #90caf9;
+      border-radius: 6px;
+      padding: 12px;
+      font-size: 12px;
+      color: #1565c0;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 768px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        position: static;
+      }
+
+      .network-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .button-group {
+        flex-direction: column;
+      }
+    }
+
+    .hide {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="header-content">
+      <h1>⚡ intercepto</h1>
+      <p>JSON-driven API mocking with realistic network simulation</p>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="layout">
+      <!-- Sidebar with endpoints -->
+      <div class="sidebar">
+        <div class="sidebar-section">
+          <div class="sidebar-title">Network Controls</div>
+          <div class="control-group">
+            <label>Speed Profile</label>
+            <select id="speedSelect">
+              <option value="normal">Normal (4G)</option>
+              <option value="slow-4g">Slow 4G</option>
+              <option value="3g">3G</option>
+              <option value="2g">2G</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label>Error Rate: <span id="errorRateDisplay">2%</span></label>
+            <input type="range" id="errorRate" min="0" max="100" value="2" />
+          </div>
+
+          <div class="button-group" style="margin-top: 12px">
+            <button class="btn-secondary" id="onlineBtn" style="flex: 1">🟢 Online</button>
+            <button class="btn-danger" id="offlineBtn" style="flex: 1">🔴 Offline</button>
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-title">Endpoints</div>
+          <ul class="endpoint-list" id="endpointList"></ul>
+        </div>
+      </div>
+
+      <!-- Main content -->
+      <div class="main">
+        <div class="info-box">
+          🎯 Select an endpoint to test it with real network simulation. All requests are
+          intercepted and mocked using <code>api-config.json</code>.
+        </div>
+
+        <div id="endpointDetail"></div>
+
+        <div class="stats-grid" id="statsGrid" style="margin-top: 40px">
+          <div class="stat-card">
+            <div class="stat-label">Total Requests</div>
+            <div class="stat-value" id="totalRequests">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Avg Duration</div>
+            <div class="stat-value" id="avgDuration">0ms</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Total Time</div>
+            <div class="stat-value" id="totalTime">0ms</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { createMockClient } from "../dist/index.js";
+
+    // Initialize mock client
+    const mockClient = createMockClient({
+      configUrl: "/api-config.json",
+      mode: "dev",
+      logLevel: "info",
+    });
+
+    // Mock config
+    const mockConfig = {
+      routes: [
+        {
+          method: "GET",
+          path: "/api/users",
+          description: "Get all users",
+          response: {
+            status: 200,
+            body: [
+              { id: 1, name: "Alice Johnson", email: "alice@example.com", role: "admin" },
+              { id: 2, name: "Bob Smith", email: "bob@example.com", role: "user" },
+              { id: 3, name: "Charlie Brown", email: "charlie@example.com", role: "user" },
+            ],
+          },
+        },
+        {
+          method: "GET",
+          path: "/api/users/:id",
+          description: "Get user by ID",
+          response: {
+            status: 200,
+            body: {
+              id: "$params.id",
+              name: "User $params.id",
+              email: "user$params.id@example.com",
+              role: "user",
+            },
+          },
+        },
+        {
+          method: "POST",
+          path: "/api/users",
+          description: "Create new user",
+          response: {
+            status: 201,
+            body: {
+              id: "$random.int(100,999)",
+              name: "New User",
+              email: "newuser@example.com",
+              createdAt: "$random.uuid",
+            },
+          },
+        },
+        {
+          method: "GET",
+          path: "/api/posts",
+          description: "Get all posts",
+          response: {
+            status: 200,
+            body: [
+              {
+                id: 1,
+                title: "Getting Started with intercepto",
+                author: "Alice",
+                content: "A guide to using intercepto for frontend development",
+                likes: 42,
+              },
+              {
+                id: 2,
+                title: "Network Simulation Best Practices",
+                author: "Bob",
+                content: "Tips for realistic network testing",
+                likes: 28,
+              },
+            ],
+          },
+        },
+        {
+          method: "GET",
+          path: "/api/posts/:id",
+          description: "Get post by ID",
+          response: {
+            status: 200,
+            body: {
+              id: "$params.id",
+              title: "Post $params.id",
+              author: "Anonymous",
+              content: "This is the content for post $params.id",
+              likes: "$random.int(0,1000)",
+            },
+          },
+        },
+      ],
+    };
+
+    let stats = {
+      totalRequests: 0,
+      totalTime: 0,
+      durations: [],
+    };
+
+    // Render endpoint list
+    function renderEndpoints() {
+      const list = document.getElementById("endpointList");
+      list.innerHTML = mockConfig.routes.map((route, idx) => `
+        <li class="endpoint-item">
+          <a class="endpoint-link" onclick="selectEndpoint(${idx})">
+            <span class="method-badge method-${route.method.toLowerCase()}">${route.method}</span>
+            <span>${route.path}</span>
+          </a>
+        </li>
+      `).join("");
+    }
+
+    // Select and render endpoint detail
+    window.selectEndpoint = function (idx) {
+      const route = mockConfig.routes[idx];
+      const detail = document.getElementById("endpointDetail");
+
+      // Extract path params
+      const pathParams = (route.path.match(/:\w+/g) || []).map((p) => p.slice(1));
+
+      let html = `
+        <div class="endpoint-header">
+          <h2>${route.description || route.path}</h2>
+          <div class="endpoint-path">${route.method} ${route.path}</div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Request Parameters</div>
+      `;
+
+      if (pathParams.length > 0) {
+        html += `<div class="control-group">
+          <label>Path Parameters</label>
+          ${pathParams.map((param) => `
+            <input type="text" placeholder="${param}" class="path-param" data-param="${param}" value="${param === 'id' ? '1' : ''}" style="margin-bottom: 8px" />
+          `).join("")}
+        </div>`;
+      }
+
+      html += `
+          <div class="button-group">
+            <button class="btn-primary" onclick="makeRequest(${idx})">Send Request</button>
+          </div>
+        </div>
+
+        <div class="response-section hide" id="response-${idx}">
+          <div class="section-title">Response</div>
+          <div class="response-meta">
+            <div>
+              <span class="status status-200" id="status-${idx}">200 OK</span>
+              <span class="duration" id="duration-${idx}"></span>
+            </div>
+          </div>
+          <div class="response-box" id="responseBody-${idx}">
+            Loading...
+          </div>
+        </div>
+      `;
+
+      detail.innerHTML = html;
+
+      // Update active link
+      document.querySelectorAll(".endpoint-link").forEach((link) => {
+        link.classList.remove("active");
+      });
+      event.target.closest(".endpoint-link").classList.add("active");
+    };
+
+    // Make API request
+    window.makeRequest = async function (idx) {
+      const route = mockConfig.routes[idx];
+      const responseSection = document.getElementById(`response-${idx}`);
+      const responseBody = document.getElementById(`responseBody-${idx}`);
+
+      responseSection.classList.remove("hide");
+      responseBody.innerHTML = '<span class="loading">Loading...</span>';
+
+      const startTime = performance.now();
+
+      try {
+        // Build URL with path params
+        let url = route.path;
+        document.querySelectorAll(".path-param").forEach((input) => {
+          const param = input.dataset.param;
+          const value = input.value || param;
+          url = url.replace(`:${param}`, value);
+        });
+
+        const response = await fetch(url, { method: route.method });
+        const data = await response.json();
+
+        const endTime = performance.now();
+        const duration = Math.round(endTime - startTime);
+
+        stats.totalRequests++;
+        stats.totalTime += duration;
+        stats.durations.push(duration);
+
+        document.getElementById(`status-${idx}`).textContent = `${response.status} OK`;
+        document.getElementById(`duration-${idx}`).textContent = `Duration: ${duration}ms`;
+        responseBody.innerHTML = `<span class="success-text">${JSON.stringify(data, null, 2)}</span>`;
+
+        updateStats();
+      } catch (error) {
+        document.getElementById(`status-${idx}`).classList.add("status-error");
+        document.getElementById(`status-${idx}`).textContent = "Error";
+        responseBody.innerHTML = `<span class="error-text">❌ ${error.message}</span>`;
+      }
+    };
+
+    // Update stats
+    function updateStats() {
+      document.getElementById("totalRequests").textContent = stats.totalRequests;
+      document.getElementById("totalTime").textContent = `${stats.totalTime}ms`;
+      if (stats.durations.length > 0) {
+        const avg = Math.round(stats.totalTime / stats.totalRequests);
+        document.getElementById("avgDuration").textContent = `${avg}ms`;
+      }
+    }
+
+    // Network controls
+    document.getElementById("speedSelect").addEventListener("change", (e) => {
+      if (e.target.value !== "normal") {
+        mockClient.setSpeed(e.target.value);
+      }
+    });
+
+    document.getElementById("errorRate").addEventListener("input", (e) => {
+      const rate = parseInt(e.target.value) / 100;
+      mockClient.setErrorRate(rate);
+      document.getElementById("errorRateDisplay").textContent = `${e.target.value}%`;
+    });
+
+    document.getElementById("onlineBtn").addEventListener("click", () => {
+      mockClient.goOnline();
+      document.getElementById("onlineBtn").classList.add("active");
+      document.getElementById("offlineBtn").classList.remove("active");
+    });
+
+    document.getElementById("offlineBtn").addEventListener("click", () => {
+      mockClient.goOffline();
+      document.getElementById("offlineBtn").classList.add("active");
+      document.getElementById("onlineBtn").classList.remove("active");
+    });
+
+    // Initial render
+    renderEndpoints();
+    selectEndpoint(0);
+  </script>
+</body>
+</html>
